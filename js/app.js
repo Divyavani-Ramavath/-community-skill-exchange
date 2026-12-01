@@ -24,124 +24,114 @@ function escapeHtml(value) {
 }
 
 
-/* =====================================================
-   PROFILE
-   ===================================================== */
-
 function loadUserProfile() {
 
-    const currentUserId =
-        getCurrentUser();
+    // Get the logged-in user's ID
+    const currentUserId = getCurrentUser();
 
     if (!currentUserId) {
         return;
     }
 
-    const users =
-        getData(
-            STORAGE_KEYS.USERS,
-            []
-        );
+    // Read member ID from URL
+    const params = new URLSearchParams(window.location.search);
 
-    const user =
-        users.find(
-            registeredUser =>
-                registeredUser.id === currentUserId
-        );
+    const requestedUserId = params.get("id");
+
+    // If URL has an ID, show that member.
+    // Otherwise, show the logged-in user's profile.
+    const profileUserId = requestedUserId || currentUserId;
+    console.log("Logged-in user ID:", currentUserId);
+console.log("Member ID from URL:", requestedUserId);
+console.log("Profile ID being loaded:", profileUserId);
+console.log("Are these the same?", profileUserId === currentUserId);
+
+    const isOwnProfile = profileUserId === currentUserId;
+
+    // Get all registered users
+    const users = getData(STORAGE_KEYS.USERS, []);
+
+    // Find the selected member
+    const user = users.find(
+        registeredUser => registeredUser.id === profileUserId
+    );
 
     if (!user) {
-        console.error(
-            "Logged-in user not found."
-        );
+        alert("Community member not found.");
+        window.location.href = "discover.html";
         return;
     }
 
-    let profile =
-        getUserProfile(
-            currentUserId
-        );
+    // Get the selected member's profile
+    let profile = getUserProfile(profileUserId);
 
-    if (!profile) {
-
-        profile =
-            createUserProfile(
-                currentUserId
-            );
+    // Create a profile only for the logged-in user
+    if (!profile && isOwnProfile) {
+        profile = createUserProfile(profileUserId);
     }
 
-    const profileName =
-        document.getElementById("profileName");
+    profile = profile || {};
 
-    const profileEmail =
-        document.getElementById("profileEmail");
-
-    const profileInitial =
-        document.getElementById("profileInitial");
+    // Display name, email and initial
+    const profileName = document.getElementById("profileName");
+    const profileEmail = document.getElementById("profileEmail");
+    const profileInitial = document.getElementById("profileInitial");
 
     if (profileName) {
-        profileName.textContent =
-            user.name || "User";
+        profileName.textContent = user.name || "User";
     }
 
     if (profileEmail) {
-        profileEmail.textContent =
-            user.email || "";
+        profileEmail.textContent = user.email || "";
     }
 
     if (profileInitial) {
         profileInitial.textContent =
-            (user.name || "U")
-                .trim()
-                .charAt(0)
-                .toUpperCase();
+            (user.name || "U").trim().charAt(0).toUpperCase();
     }
 
-    const displayName =
-        document.getElementById("displayName");
-
-    const displayEmail =
-        document.getElementById("displayEmail");
-
-    const displayLocation =
-        document.getElementById("displayLocation");
-
-    const displayEducation =
-        document.getElementById("displayEducation");
-
-    const displayBio =
-        document.getElementById("displayBio");
+    // Display personal information
+    const displayName = document.getElementById("displayName");
+    const displayEmail = document.getElementById("displayEmail");
+    const displayLocation = document.getElementById("displayLocation");
+    const displayEducation = document.getElementById("displayEducation");
+    const displayBio = document.getElementById("displayBio");
 
     if (displayName) {
-        displayName.textContent =
-            user.name || "Not available";
+        displayName.textContent = user.name || "Not available";
     }
 
     if (displayEmail) {
-        displayEmail.textContent =
-            user.email || "Not available";
+        displayEmail.textContent = user.email || "Not available";
     }
 
     if (displayLocation) {
-        displayLocation.textContent =
-            profile.location ||
-            "Not added";
+        displayLocation.textContent = profile.location || "Not added";
     }
 
     if (displayEducation) {
-        displayEducation.textContent =
-            profile.education ||
-            "Not added";
+        displayEducation.textContent = profile.education || "Not added";
     }
 
     if (displayBio) {
-        displayBio.textContent =
-            profile.bio ||
-            "No bio added yet.";
+        displayBio.textContent = profile.bio || "No bio added yet.";
     }
 
-    loadProfileSkills(
-        currentUserId
-    );
+    // Show the selected member's skills
+    loadProfileSkills(profileUserId);
+
+    // Allow editing only on your own profile
+    const editButton = document.getElementById("editProfileButton");
+    const editForm = document.getElementById("editProfileFormContainer");
+
+    if (editButton) {
+        editButton.style.display = isOwnProfile ? "" : "none";
+    }
+
+    if (editForm) {
+        editForm.classList.remove("active");
+        editForm.style.display = isOwnProfile ? "" : "none";
+    }
 }
 
 
@@ -261,12 +251,21 @@ function loadProfileSkills(userId) {
 
 function openEditProfile() {
 
-    const currentUserId =
-        getCurrentUser();
+    const requestedUserId =
+        new URLSearchParams(window.location.search).get("id");
+
+    const currentUserId = getCurrentUser();
+
+    if (requestedUserId && requestedUserId !== currentUserId) {
+        alert("You cannot edit another member's profile.");
+        return;
+    }
 
     if (!currentUserId) {
         return;
     }
+
+    // Keep the remaining original code below unchanged.
 
     const users =
         getData(
@@ -1100,8 +1099,9 @@ function loadDiscoveryPage() {
     );
 
     setupDiscoveryFilters();
-}
 
+    setupDiscoveryButtonActions();
+}
 
 function renderDiscoveryMembers(
     members
@@ -1599,6 +1599,46 @@ function clearDiscoveryFilters() {
     renderDiscoveryMembers(
         getDiscoveryMembers()
     );
+}
+/* =========================================
+   DISCOVERY BUTTON CLICK HANDLER
+========================================= */
+
+function setupDiscoveryButtonActions() {
+
+    const container = document.getElementById("discoverResults");
+
+    if (!container) return;
+
+    if (container.dataset.actionsAttached === "true") return;
+
+    container.dataset.actionsAttached = "true";
+
+    container.addEventListener("click", function(event) {
+
+        const button = event.target.closest("[data-action]");
+
+        if (!button) return;
+
+        const action = button.dataset.action;
+        const memberId = button.dataset.memberId;
+
+        if (!memberId) return;
+
+        if (action === "view-profile") {
+
+            window.location.href =
+                `profile.html?id=${encodeURIComponent(memberId)}`;
+
+        }
+
+        if (action === "send-request") {
+
+            alert("Exchange request button clicked for member: " + memberId);
+
+        }
+
+    });
 }
 
 
