@@ -1677,3 +1677,36 @@ main.container > .card:hover {
         padding: 36px 18px;
     }
 }
+
+/* Discovery member actions */
+.member-card-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.member-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.member-actions .btn {
+    flex: 1;
+    min-width: 140px;
+    justify-content: center;
+    cursor: pointer;
+}
+
+@media (max-width: 480px) {
+    .member-actions {
+        flex-direction: column;
+    }
+
+    .member-actions .btn {
+        width: 100%;
+    }
+}

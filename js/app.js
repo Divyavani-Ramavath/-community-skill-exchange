@@ -1329,14 +1329,35 @@ function createMemberCard(member) {
 
             </div>
 
-            <div class="member-card-footer">
+        <div class="member-card-footer">
 
-                <span class="member-joined">
-                    Joined ${joinedDate}
-                </span>
+    <span class="member-joined">
+        Joined ${escapeHtml(joinedDate)}
+    </span>
 
-            </div>
+    <div class="member-actions">
 
+        <button
+            type="button"
+            class="btn btn-secondary"
+            data-action="view-profile"
+            data-member-id="${escapeHtml(member.id)}"
+        >
+            View Profile
+        </button>
+
+        <button
+            type="button"
+            class="btn btn-primary"
+            data-action="send-request"
+            data-member-id="${escapeHtml(member.id)}"
+        >
+            Send Exchange Request
+        </button>
+
+    </div>
+
+</div>   
         </article>
     `;
 }
